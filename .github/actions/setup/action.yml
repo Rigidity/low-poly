@@ -1,5 +1,5 @@
 name: Set up the build
-description: Restore the pinned Rust toolchain, and optionally Bevy's Linux packages and the mold linker.
+description: Restore the pinned Rust toolchain, and optionally install Bevy's Linux packages and the mold linker.
 
 inputs:
   linux-deps:
@@ -31,11 +31,16 @@ runs:
       shell: bash
       run: rustup toolchain install
 
-    - uses: awalsh128/cache-apt-pkgs-action@v1
+    # Plain apt rather than a package cache: a cached install can fetch
+    # against a stale index, 404, and carry on without the packages, which
+    # then shows up as a wayland-sys or alsa-sys build failure.
+    - name: Install Bevy's Linux packages
       if: inputs.linux-deps == 'true'
-      with:
-        packages: libasound2-dev libudev-dev libwayland-dev libxkbcommon-dev
-        version: "1"
+      shell: bash
+      run: |
+        sudo apt-get update -q
+        sudo apt-get install -yq --no-install-recommends \
+          libasound2-dev libudev-dev libwayland-dev libxkbcommon-dev
 
     - uses: rui314/setup-mold@v1
       if: inputs.mold == 'true'
