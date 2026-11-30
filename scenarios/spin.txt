@@ -1,0 +1,9 @@
+# Watch the placeholder spinner turn.
+# Run: cargo headless scenarios/spin.txt
+wait 5
+screenshot target/scenarios/spin/0-start.png
+inspect Spin
+
+wait 60            # a second later
+screenshot target/scenarios/spin/1-turned.png
+inspect Transform

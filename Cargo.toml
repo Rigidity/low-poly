@@ -1,0 +1,72 @@
+[package]
+name = "low-poly"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.100"
+publish = false
+
+[dependencies]
+bevy = "0.20.1"
+# Compile out verbose log calls (including Bevy's own) at build time.
+# Debug builds keep up to `debug`; release builds keep only `warn` and `error`.
+tracing = { version = "0.1", features = ["max_level_debug", "release_max_level_warn"] }
+
+[features]
+# `dev` is on by default so that `cargo run`, `test`, `clippy` and `check` all
+# share ONE compiled copy of Bevy. Different feature sets mean a second full
+# Bevy build. Only `cargo play` and `cargo dist` (see .cargo/config.toml)
+# turn it off.
+# Never ship with it: dynamic linking needs libbevy_dylib next to the binary.
+default = ["dev"]
+dev = [
+    "bevy/dynamic_linking", # biggest win for incremental compiles
+    "bevy/dev",             # asset hot reloading + debug tooling
+    "bevy/bevy_remote",     # Bevy Remote Protocol: inspect the running game over HTTP
+]
+
+[lib]
+# Doctests don't work with `bevy/dynamic_linking` (the dylib isn't on the
+# loader path), so keep examples in #[test] functions instead.
+doctest = false
+
+[lints.rust]
+unsafe_code = "deny"
+
+[lints.clippy]
+# Bevy systems routinely trip these; they're noise, not bugs.
+type_complexity = "allow"
+too_many_arguments = "allow"
+
+# Small optimization for our own code keeps debug builds playable
+# without slowing incremental rebuilds much.
+[profile.dev]
+opt-level = 1
+debug = "line-tables-only"
+
+# Dependencies (Bevy) are compiled once, so optimize them fully.
+[profile.dev.package."*"]
+opt-level = 3
+debug = false
+
+# CI only (`--profile ci`): no debug info, and Bevy optimized just enough
+# (opt-level 1) that tests running the engine stay quick, while building far
+# faster than opt-level 3. Builds into target/ci/, so it never invalidates
+# local dev builds. CI's test cache key names this opt-level: change them
+# together.
+[profile.ci]
+inherits = "dev"
+debug = false
+
+[profile.ci.package."*"]
+opt-level = 1
+
+[profile.release]
+codegen-units = 1
+lto = "thin"
+
+# Shipping build: `cargo dist`
+[profile.dist]
+inherits = "release"
+lto = "fat"
+strip = true
+panic = "abort"
