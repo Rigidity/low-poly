@@ -1,0 +1,10 @@
+[alias]
+# Optimized build without dev features, for profiling / playtesting.
+play = "run --release --no-default-features"
+# Shipping build: no dynamic linking, fat LTO, stripped.
+dist = "build --profile dist --no-default-features"
+# No window: run a scripted scenario. Usage: cargo headless <script>
+headless = "run -- --headless"
+
+# macOS: the default Apple linker (ld-prime) is already as fast as lld/sold,
+# so no linker override is needed here.
